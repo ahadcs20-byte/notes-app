@@ -16,11 +16,13 @@ db.exec(`
   )
 `);
 
+// Read all notes
 app.get('/api/notes', (req, res) => {
   const notes = db.prepare('SELECT * FROM notes ORDER BY id DESC').all();
   res.json(notes);
 });
 
+// Create a note
 app.post('/api/notes', (req, res) => {
   const body = req.body ?? {};
   const title = String(body.title ?? '').trim();
@@ -35,6 +37,49 @@ app.post('/api/notes', (req, res) => {
     .run(title, content);
   const note = db.prepare('SELECT * FROM notes WHERE id = ?').get(result.lastInsertRowid);
   res.status(201).json(note);
+});
+
+// Update a note
+app.put('/api/notes/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: 'Invalid id' });
+  }
+
+  const body = req.body ?? {};
+  const title = String(body.title ?? '').trim();
+  const content = String(body.content ?? '').trim();
+
+  if (!title) {
+    return res.status(400).json({ error: 'Title is required' });
+  }
+
+  const result = db
+    .prepare('UPDATE notes SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+    .run(title, content, id);
+
+  if (result.changes === 0) {
+    return res.status(404).json({ error: 'Note not found' });
+  }
+
+  const note = db.prepare('SELECT * FROM notes WHERE id = ?').get(id);
+  res.json(note);
+});
+
+// Delete a note
+app.delete('/api/notes/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: 'Invalid id' });
+  }
+
+  const result = db.prepare('DELETE FROM notes WHERE id = ?').run(id);
+
+  if (result.changes === 0) {
+    return res.status(404).json({ error: 'Note not found' });
+  }
+
+  res.status(204).end();
 });
 
 app.listen(3000, () => {

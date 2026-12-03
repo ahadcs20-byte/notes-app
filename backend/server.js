@@ -1,10 +1,12 @@
+const path = require('path');
 const express = require('express');
 const Database = require('better-sqlite3');
 
 const app = express();
 app.use(express.json());
 
-const db = new Database('notes.db');
+const PORT = process.env.PORT || 3000;
+const db = new Database(process.env.DB_PATH || path.join(__dirname, 'notes.db'));
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS notes (
@@ -82,6 +84,9 @@ app.delete('/api/notes/:id', (req, res) => {
   res.status(204).end();
 });
 
-app.listen(3000, () => {
-  console.log('Server running on http://localhost:3000');
+// Serve the built Vue app
+app.use(express.static(path.join(__dirname, '..', 'frontend', 'dist')));
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });
